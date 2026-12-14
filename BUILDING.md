@@ -38,7 +38,7 @@ memory use and logs every image/sound it loads. Don't publish test builds.
 
 `05-game.sh` replaces the builder's home folder path (which the C library keeps in assert messages) with a
 neutral one of the same length before making the `.xex`. The `symbols-*.elf` it also writes are for reading
-crash addresses and still contain paths: don't publish them.
+crash addresses and still contain paths.
 
 ## Running
 
