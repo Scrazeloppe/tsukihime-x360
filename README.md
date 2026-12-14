@@ -10,11 +10,33 @@ Microsoft or the ONScripter-EN authors.
 
 ## For players
 
-Download `Tsukihime-360-GOD-Kit.zip` from Releases. It contains the `.xex`, a `Make-GOD.bat` that turns your
-own game folder into a GOD package on Windows, a controls sheet and full
-instructions (`README.txt`).
+Download `Tsukihime-360-GOD-Kit.zip` from [Releases](https://github.com/Scrazeloppe/tsukihime-x360/releases).
+It contains the `.xex` (the game engine only, no game files), a `Make-GOD.bat` that turns your own game folder
+into a GOD package on Windows, a controls sheet and full instructions (`README.txt`).
 
 Tested on a real RGH console with Aurora (USB and GOD), and in Xenia Canary.
+
+### How to install
+
+You need your own copy of the Mirror Moon English release: the folder with `nscript.dat`, `arc.sar`,
+`arc.nsa`, `arc1.nsa` and the CD music folder.
+
+**Option A: Games on Demand package (recommended)**
+
+1. Unzip the kit anywhere on a Windows PC.
+2. Drag your game folder (the one with `nscript.dat`) onto `Make-GOD.bat`. Your game folder is only read.
+3. When it's done, the package is in `output\54534B48`.
+4. Copy the whole `54534B48` folder to `Hdd1:\Content\0000000000000000\` on your 360 (FTP, or a USB stick
+   and Aurora's file manager).
+5. In Aurora, make sure `Hdd1:\Content\0000000000000000` is a scan path, rescan, and start Tsukihime.
+
+**Option B: plain folder**
+
+1. Copy your game folder to a USB drive or the 360's hard drive.
+2. Put `default.xex` inside it, next to `nscript.dat`.
+3. In Aurora, add that folder as a scan path and rescan.
+
+**Xenia Canary:** open `default.xex` from inside your game folder. It won't start without the game files.
 
 Controls: A advance/select, B or START menu, X skip, Y auto, LB/RB text history, hold RT fast-forward,
 BACK one-page mode, D-pad/left stick move the cursor. Saves go to `Hdd1:\TsukihimeSaves\` (USB if there's
@@ -45,6 +67,9 @@ component in the `.xex` and the bundled tools (SDL, SDL_image, SDL_ttf, SDL_mixe
 libjpeg, libogg, libvorbis, bzip2, xsdk, extract-xiso, iso2god-rs).
 
 ## Credits
+
+Port developed by [Nai Desu](https://github.com/NaiDesu119). Published and maintained by
+[Scrazeloppe](https://github.com/Scrazeloppe).
 
 ONScripter by Ogapee; ONScripter-EN by Haeleth, Mion, Galladite and contributors; xsdk by its authors;
 libSDLXenon (portable SDL 1.2 base); extract-xiso (XboxDev); iso2god-rs (Ilia Pozdnyakov).

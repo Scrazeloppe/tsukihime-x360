@@ -15,7 +15,7 @@ WHAT'S IN THIS KIT
   Make-GOD.bat     drag your game folder onto this to make a GOD package
   make-god.ps1     the script Make-GOD.bat runs
   CONTROLS.txt     the controller layout
-  tools\         extract-xiso and iso2god (open-source tools the script uses)
+  tools\           extract-xiso and iso2god (open-source tools the script uses)
   licenses\        licenses and credits
 
 
@@ -81,9 +81,10 @@ TROUBLESHOOTING
 
 CREDITS AND LICENSES
 --------------------
+- Port by Nai Desu (github.com/NaiDesu119).
 - ONScripter-EN (GPL v2 or later): the engine. This port is GPL too. The
   source code of this build, and how to rebuild it, is at:
-  <REPOSITORY URL>
+  https://github.com/Scrazeloppe/tsukihime-x360
 - SDL 1.2, SDL_image, SDL_ttf, SDL_mixer (LGPL), FreeType (FreeType License),
   libpng, zlib, libjpeg, libogg/libvorbis (BSD), xsdk (MIT).
 - extract-xiso: This product includes software developed by in <in@fishtank.com>.
