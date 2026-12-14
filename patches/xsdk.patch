@@ -1,0 +1,31 @@
+diff --git a/src/display.c b/src/display.c
+index 2c81e3f..675656f 100644
+--- a/src/display.c
++++ b/src/display.c
+@@ -219,10 +219,9 @@ NTSTATUS xsdk_display_open(XsdkDisplayMode mode, uint32_t *width, uint32_t *heig
+ 		return STATUS_NOT_SUPPORTED;
+ 	}
+ 	const NTSTATUS status = fill_lut();
+-	if (!NT_SUCCESS(status)) {
+-		xsdk_log_write("display: the LUT autofill didn't finish: 0x%08X", (unsigned)status);
+-		return status;
+-	}
++	if (!NT_SUCCESS(status))
++		// The console always finishes it; an emulator without a display controller (Xenia) never does. Go on there.
++		xsdk_log_write("display: the LUT autofill didn't finish: 0x%08X; going on without it", (unsigned)status);
+ 	old_surface = (Surface){
+ 		.address = gpu_registers[D1GRPH_PRIMARY_SURFACE_ADDRESS],
+ 		.pitch = gpu_registers[D1GRPH_PITCH],
+diff --git a/src/gpu.c b/src/gpu.c
+index 6aa272b..7ca3180 100644
+--- a/src/gpu.c
++++ b/src/gpu.c
+@@ -24,7 +24,7 @@ enum {
+ 	// What D3D passes first (xenia:src/xenia/kernel/xboxkrnl/xboxkrnl_video.cc:196).
+ 	ENGINES_FLAGS = 0x4F810000,
+ 	CLOSE_TIMEOUT_MS = 1000,
+-	SET_UP_TIMEOUT_MS = 1000,
++	SET_UP_TIMEOUT_MS = 10000,
+ 	// A NOP with one dword after it, the smallest packet that can fill the end of the ring.
+ 	FILLER_DWORDS = 2,
+ 	// Commands go into a stream, which the ring runs a segment at a time, as libxenon does

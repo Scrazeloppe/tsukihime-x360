@@ -1,0 +1,14 @@
+# build output and anything from a game folder never belongs in this repository
+*.xex
+*.elf
+*.o
+*.log
+*.zip
+*.iso
+*.nsa
+*.sar
+nscript.dat
+envdata
+*.sav
+save*.dat
+output/

@@ -1,0 +1,17 @@
+TSUKIHIME FOR XBOX 360 - CONTROLS
+=================================
+
+  BUTTON               WHAT IT DOES
+  -------------------  ------------------------------------------------------
+  A                    Advance text / select
+  B  or  START         Open the menu (save, load, options)
+  X                    SKIP  - fast-forwards through text you've already read
+  Y                    AUTO  - text advances by itself after a short pause
+  LB / RB              Text history: go back / forward through earlier lines
+  RT (hold)            Fast-forward for as long as you hold it
+  BACK                 One-page mode
+  D-pad / left stick   Move the cursor in menus and choices
+  Right stick click    Switch picture between smooth and sharp scaling
+  Xbox button          Guide (Xbox Home returns to Aurora)
+
+  X = skip, Y = auto. Press the same button again, or A, to turn it off.

@@ -1,0 +1,498 @@
+diff --git a/DirPaths.h b/DirPaths.h
+index 9063057..056df89 100644
+--- a/DirPaths.h
++++ b/DirPaths.h
+@@ -34,6 +34,9 @@
+ #ifdef WIN32
+ #define DELIMITER '\\'
+ #define PATH_DELIMITER ';'
++#elif defined(XENON)  // drive names contain ':' (uda:/...)
++#define DELIMITER '/'
++#define PATH_DELIMITER ';'
+ #else
+ #define DELIMITER '/'
+ #define PATH_DELIMITER ':'
+diff --git a/ONScripterLabel.cpp b/ONScripterLabel.cpp
+index cb2635d..d40ca9c 100644
+--- a/ONScripterLabel.cpp
++++ b/ONScripterLabel.cpp
+@@ -38,6 +38,7 @@
+ // Modified by Mion, November 2009, to update from
+ // Ogapee's 20091115 release source code.
+ 
++#include "xenon_platform.h"
+ #include "ONScripterLabel.h"
+ #include "ONScripterReporter.h"
+ #include "graphics_cpu.h"
+@@ -377,6 +378,7 @@ void ONScripterLabel::initSDL()
+     /* ---------------------------------------- */
+     /* Initialize SDL */
+ 
++    XCHK("SDL_Init...");
+     if ( SDL_Init( SDL_INIT_VIDEO | SDL_INIT_TIMER | SDL_INIT_AUDIO ) < 0 ){
+         errorAndExit("Couldn't initialize SDL", SDL_GetError(), "Init Error", true);
+         return; //dummy
+@@ -388,7 +390,12 @@ void ONScripterLabel::initSDL()
+         return; //dummy
+     }
+ 
+-#if 0
++#if defined(XENON)  // XENON: open the first controller
++    if(SDL_InitSubSystem( SDL_INIT_JOYSTICK ) == 0 && SDL_JoystickOpen(0) != NULL){
++        SDL_JoystickEventState(SDL_ENABLE);
++        printf( "XENON: controller opened\n");
++    } else printf( "XENON: could not open controller: %s\n", SDL_GetError());
++#elif 0
+     if(SDL_InitSubSystem( SDL_INIT_JOYSTICK ) == 0 && SDL_JoystickOpen(0) != NULL)
+         printf( "Initialize JOYSTICK\n");
+ #endif
+@@ -401,6 +408,7 @@ void ONScripterLabel::initSDL()
+ 
+     /* ---------------------------------------- */
+     /* Initialize SDL */
++    XCHK("SDL_Init done; TTF_Init...");
+     if ( TTF_Init() < 0 ){
+         errorAndExit("can't initialize SDL TTF", NULL, "Init Error", true);
+         return; //dummy
+@@ -609,8 +617,13 @@ void ONScripterLabel::initSDL()
+         (strcmp(audiodriver, "waveout") == 0)){
+         audiobuffer_size = 8192; //minimum buffer size for waveout
+     }
++#endif
++    XCHK("video mode set; opening audio");
++#ifdef XENON  // no mouse: hide pointer
++    SDL_ShowCursor(SDL_DISABLE);
+ #endif
+     openAudio();
++    XCHK("audio opened");
+ }
+ 
+ void ONScripterLabel::openAudio(int freq, Uint16 format, int channels)
+@@ -1171,7 +1184,9 @@ int ONScripterLabel::init()
+     // features of open() and puts them after we have access to the
+     // save path. This is necessary for variable resolutions.
+     // -Galladite 2023-10-20
++    XCHK("init: setting up screen size");
+     if ( open_screen() ) return -1;
++    XCHK("init: screen size set");
+ 
+ #ifdef USE_LUA
+     lua_handler.init(this, &script_h);
+@@ -1192,7 +1207,9 @@ int ONScripterLabel::init()
+     }
+ #endif
+ 
++    XCHK("init: starting SDL (video, timers, audio)");
+     initSDL();
++    XCHK("init: SDL started; allocating surfaces");
+ 
+     image_surface = SDL_CreateRGBSurface( SDL_SWSURFACE, 1, 1, 32, 0x00ff0000, 0x0000ff00, 0x000000ff, 0xff000000 );
+ 
+@@ -1209,6 +1226,7 @@ int ONScripterLabel::init()
+ 
+     num_loaded_images = 10; // to suppress temporal increase at the start-up
+ 
++    XCHK("init: surfaces allocated; text layer");
+     text_info.num_of_cells = 1;
+     text_info.allocImage( screen_width, screen_height );
+     text_info.fill(0, 0, 0, 0);
+@@ -1217,6 +1235,7 @@ int ONScripterLabel::init()
+     // Initialize font
+     delete[] font_file;
+ 
++    XCHK("init: looking for font file");
+     int font_picker = -1;
+ 
+     // No longer causes segfault :) -Galladite 2023-06-05
+@@ -1320,6 +1339,7 @@ int ONScripterLabel::init()
+     }
+ 
+     // ----------------------------------------
++    XCHK("init: font chosen; CD audio setup");
+     // Sound related variables
+     if ( cdaudio_flag ){
+         if ( cdrom_drive_number >= 0 && cdrom_drive_number < SDL_CDNumDrives() )
+@@ -1339,12 +1359,19 @@ int ONScripterLabel::init()
+ 
+     internal_timer = SDL_GetTicks();
+ 
++#ifdef XENON
++    printf("XENON font file: %s  save path: %s\n", font_file ? font_file : "(none)",
++           script_h.save_path ? script_h.save_path : "(none)");
++#endif
++    XCHK("init: loading envdata (settings file)");
+     loadEnvData();
+ 
+     ScriptHandler::LanguageScript cur_pref = script_h.preferred_script;
++    XCHK("init: running script define section");
+     defineresetCommand();
+     readToken();
+ 
++    XCHK("init: define section done; opening font");
+     if ( sentence_font.openFont( font_file, screen_ratio1, screen_ratio2 ) == NULL ){
+ #if defined(MACOSX)
+         snprintf(script_h.errbuf, MAX_ERRBUF_LEN, "Could not find the font file '%s'.\n"
+@@ -1403,6 +1430,7 @@ int ONScripterLabel::init()
+         }
+     }
+ 
++    XCHK("init: font opened");
+     // preferred was set by command-line option if it was set, so
+     // make it the default from now on; default to English otherwise
+     if (script_h.default_script == ScriptHandler::NO_SCRIPT_PREF) {
+diff --git a/ONScripterLabel.h b/ONScripterLabel.h
+index fc82ad3..dbaccba 100644
+--- a/ONScripterLabel.h
++++ b/ONScripterLabel.h
+@@ -88,7 +88,9 @@
+ #define FONT_WIN32_MSGOTHIC_TTF 9
+ #define FONT_MACOS_HIRAGINO 10
+ 
+-#if defined(PDA) && !defined(PSP)
++#if defined(XENON)  // libSDLXenon's audio driver always runs at 32000 Hz
++#define DEFAULT_AUDIO_RATE 32000
++#elif defined(PDA) && !defined(PSP)
+ #define DEFAULT_AUDIO_RATE 22050
+ #else
+ #define DEFAULT_AUDIO_RATE 44100
+diff --git a/ONScripterLabel_command.cpp b/ONScripterLabel_command.cpp
+index b80fa52..febc9f8 100644
+--- a/ONScripterLabel_command.cpp
++++ b/ONScripterLabel_command.cpp
+@@ -32,6 +32,7 @@
+  */
+ 
+ #include "Encoding.h"
++#include "xenon_platform.h"
+ #include "ONScripterLabel.h"
+ #include "graphics_resize.h"
+ #include "ShiftJISData.h"
+@@ -3850,21 +3851,27 @@ int ONScripterLabel::defineresetCommand()
+ {
+     //clear out the event queue
+     SDL_Event event;
++    XCHK("definereset: clearing event queue");
+     while( SDL_PollEvent( &event ) )
+         if (event.type == SDL_QUIT) endCommand();
+ 
++    XCHK("definereset: resetting script state");
+     script_h.reset();
+     ScriptParser::reset();
++    XCHK("definereset: resetting engine (stops sounds, loads global.sav)");
+     reset();
++    XCHK("definereset: reset done");
+     //reopen the audio mixer with default settings, if needed
+     if (audio_open_flag &&
+         ( (audio_format.format != MIX_DEFAULT_FORMAT) ||
+           (audio_format.channels != MIX_DEFAULT_CHANNELS) ||
+           (audio_format.freq != DEFAULT_AUDIO_RATE) )) {
++        XCHK("definereset: reopening audio");
+         Mix_CloseAudio();
+         openAudio();
+     }
+ 
++    XCHK("definereset: jumping to *define");
+     setCurrentLabel( "define" );
+ 
+     return RET_CONTINUE;
+diff --git a/ONScripterLabel_effect.cpp b/ONScripterLabel_effect.cpp
+index 7eb1843..9770257 100644
+--- a/ONScripterLabel_effect.cpp
++++ b/ONScripterLabel_effect.cpp
+@@ -140,6 +140,11 @@ bool ONScripterLabel::setEffect( EffectLink *effect, bool generate_effect_dst, b
+ bool ONScripterLabel::doEffect( EffectLink *effect, bool clear_dirty_region )
+ {
+     bool first_time = (effect_counter == 0);
++#ifdef XENON
++#ifndef XSDK_RELEASE
++    if (first_time) printf("XTRACE [%u] effect %d duration %d\n", (unsigned)SDL_GetTicks(), effect->effect, effect->duration);
++#endif
++#endif
+ 
+     effect_start_time = SDL_GetTicks();
+ 
+diff --git a/ONScripterLabel_event.cpp b/ONScripterLabel_event.cpp
+index d073f40..cb5ff11 100644
+--- a/ONScripterLabel_event.cpp
++++ b/ONScripterLabel_event.cpp
+@@ -298,6 +298,24 @@ SDLKey transJoystickButton(Uint8 button)
+                             SDLK_UNKNOWN,/* HOME     */ /* kernel mode only */
+                             SDLK_UNKNOWN,/* HOLD     */};
+     return button_map[button];
++#endif
++#ifdef XENON
++    static const SDLKey xenon_map[] = {
++        SDLK_RETURN,  /*  0 A      advance / select        */
++        SDLK_ESCAPE,  /*  1 B      menu (right-click)      */
++        SDLK_s,       /*  2 X      skip mode               */
++        SDLK_a,       /*  3 Y      auto mode               */
++        SDLK_LEFT,    /*  4 LB     text history back       */
++        SDLK_RIGHT,   /*  5 RB     text history forward    */
++        SDLK_UNKNOWN, /*  6 LS click                       */
++        SDLK_UNKNOWN, /*  7 RS click                       */
++        SDLK_ESCAPE,  /*  8 START  menu                    */
++        SDLK_o,       /*  9 BACK   one-page mode           */
++        SDLK_UNKNOWN, /* 10 LT                             */
++        SDLK_RCTRL,   /* 11 RT     hold to fast-skip       */
++    };
++    if (button < sizeof(xenon_map)/sizeof(xenon_map[0]))
++        return xenon_map[button];
+ #endif
+     return SDLK_UNKNOWN;
+ }
+@@ -1560,6 +1578,35 @@ void ONScripterLabel::runEventLoop()
+             if (ret) return;
+             break;
+ 
++#ifdef XENON
++          case SDL_JOYHATMOTION:
++          {   // XENON: d-pad -> arrow keys
++              static Uint8 old_hat = SDL_HAT_CENTERED;
++              static const Uint8 bits[4] = { SDL_HAT_UP, SDL_HAT_DOWN, SDL_HAT_LEFT, SDL_HAT_RIGHT };
++              static const SDLKey keys[4] = { SDLK_UP, SDLK_DOWN, SDLK_LEFT, SDLK_RIGHT };
++              Uint8 hat = event.jhat.value;
++              Uint8 changed = hat ^ old_hat;
++              old_hat = hat;
++              for (int i = 0; i < 4; i++){
++                  if (!(changed & bits[i])) continue;
++                  SDL_KeyboardEvent ke;
++                  memset(&ke, 0, sizeof(ke));
++                  ke.keysym.sym = keys[i];
++                  bool r;
++                  if (hat & bits[i]){
++                      ke.type = SDL_KEYDOWN; ke.state = SDL_PRESSED;
++                      r = keyDownEvent(&ke);
++                      if (btndown_flag) r |= keyPressEvent(&ke);
++                  } else {
++                      ke.type = SDL_KEYUP; ke.state = SDL_RELEASED;
++                      keyUpEvent(&ke);
++                      r = keyPressEvent(&ke);
++                  }
++                  if (r) return;
++              }
++              break;
++          }
++#endif
+           case SDL_JOYAXISMOTION:
+           {
+               SDL_KeyboardEvent ke = transJoystickAxis(event.jaxis);
+diff --git a/ONScripterLabel_file.cpp b/ONScripterLabel_file.cpp
+index d704c55..bb165ba 100644
+--- a/ONScripterLabel_file.cpp
++++ b/ONScripterLabel_file.cpp
+@@ -37,7 +37,7 @@
+ 
+ #include "ONScripterLabel.h"
+ 
+-#if defined(LINUX) || defined(MACOSX)
++#if defined(LINUX) || defined(MACOSX) || defined(XSDK)
+ #include <sys/types.h>
+ #include <sys/stat.h>
+ #include <unistd.h>
+@@ -66,7 +66,7 @@ void ONScripterLabel::searchSaveFile( SaveFileInfo &save_file_info, int no )
+     script_h.getStringFromInteger( save_file_info.sjis_no, no,
+                                   (num_save_file >= 10)?2:1,
+                                   false, use_fullwidth );
+-#if defined(LINUX) || defined(MACOSX)
++#if defined(LINUX) || defined(MACOSX) || defined(XSDK)
+     if (script_h.savedir)
+         sprintf( file_name, "%ssave%d.dat", script_h.savedir, no );
+     else
+@@ -94,6 +94,9 @@ void ONScripterLabel::searchSaveFile( SaveFileInfo &save_file_info, int no )
+     save_file_info.day    = tm.tm_mday;
+     save_file_info.hour   = tm.tm_hour;
+     save_file_info.minute = tm.tm_min;
++#ifdef XSDK
++    printf("XSAVE save%d.dat dated %d/%d %02d:%02d\n", no, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min);
++#endif
+ #elif defined(WIN32)
+     if (script_h.savedir)
+         sprintf( file_name, "%ssave%d.dat", script_h.savedir, no );
+diff --git a/ONScripterLabel_image.cpp b/ONScripterLabel_image.cpp
+index e25bedf..a15c4b4 100644
+--- a/ONScripterLabel_image.cpp
++++ b/ONScripterLabel_image.cpp
+@@ -39,6 +39,11 @@
+ SDL_Surface *ONScripterLabel::loadImage( char *filename, bool *has_alpha )
+ {
+     if ( !filename ) return NULL;
++#ifdef XENON
++#ifndef XSDK_RELEASE
++    printf("XTRACE [%u] image %s\n", (unsigned)SDL_GetTicks(), filename);
++#endif
++#endif
+ 
+     SDL_Surface *tmp = NULL;
+     int location = BaseReader::ARCHIVE_TYPE_NONE;
+diff --git a/ONScripterLabel_sound.cpp b/ONScripterLabel_sound.cpp
+index d5bacda..414fdb8 100644
+--- a/ONScripterLabel_sound.cpp
++++ b/ONScripterLabel_sound.cpp
+@@ -199,6 +199,11 @@ extern long decodeOggVorbis(ONScripterLabel::MusicStruct *music_struct, Uint8 *b
+ 
+ int ONScripterLabel::playSound(const char *filename, int format, bool loop_flag, int channel)
+ {
++#ifdef XENON
++#ifndef XSDK_RELEASE
++    printf("XTRACE [%u] sound %s (channel %d)\n", (unsigned)SDL_GetTicks(), filename ? filename : "(null)", channel);
++#endif
++#endif
+     if ( !audio_open_flag ) return SOUND_NONE;
+ 
+     long length = script_h.cBR->getFileLength( filename );
+@@ -512,8 +517,12 @@ int ONScripterLabel::playOGG(int format, unsigned char *buffer, long length, boo
+         return SOUND_OGG;
+     }
+ 
++#ifdef XENON  // never restart audio for music: the CVT converts to the device format
++    if ( false ) {
++#else
+     if ( (audio_format.format != AUDIO_S16) ||
+          ((audio_format.freq != rate) && match_bgm_audio_flag) ) {
++#endif
+         Mix_CloseAudio();
+         openAudio(rate, AUDIO_S16, channels);
+         ovi->cvt.needed = 0;
+@@ -932,6 +941,11 @@ void ONScripterLabel::stopMovie(SMPEG *mpeg)
+ 
+ void ONScripterLabel::stopBGM( bool continue_flag )
+ {
++#ifdef XENON
++#ifndef XSDK_RELEASE
++    printf("XTRACE [%u] stopBGM (ogg stream %s)\n", (unsigned)SDL_GetTicks(), music_struct.ovi ? "yes" : "no");
++#endif
++#endif
+     if ( cdaudio_flag && cdrom_info ){
+         extern SDL_TimerID timer_cdaudio_id;
+ 
+diff --git a/ScriptHandler.cpp b/ScriptHandler.cpp
+index 3608a1a..8775067 100644
+--- a/ScriptHandler.cpp
++++ b/ScriptHandler.cpp
+@@ -39,6 +39,7 @@
+ // Modified by Mion, November 2009, to update from
+ // Ogapee's 20091115 release source code.
+ 
++#include "xenon_platform.h"
+ #include "ScriptHandler.h"
+ #include "Encoding.h"
+ #include "Reporter.h" // error reporting
+@@ -1760,6 +1761,7 @@ int ScriptHandler::readScript( DirPaths &path )
+     char *p_script_buffer;
+     current_script = p_script_buffer = script_buffer;
+ 
++    XCHK("script: reading and decoding nscript.dat");
+     tmp_script_buf = new char[TMP_SCRIPT_BUF_LEN];
+     if (encrypt_mode > 0){
+         fseek( fp, 0, SEEK_SET );
+@@ -1780,6 +1782,7 @@ int ScriptHandler::readScript( DirPaths &path )
+         }
+     }
+     delete[] tmp_script_buf;
++    XCHK("script: read done");
+ 
+     // Haeleth: Search for gameid file (this overrides any builtin
+     // ;gameid directive, or serves its purpose if none is available)
+diff --git a/ScriptParser.cpp b/ScriptParser.cpp
+index 2ef9d48..c3ab955 100644
+--- a/ScriptParser.cpp
++++ b/ScriptParser.cpp
+@@ -42,6 +42,7 @@
+ // Modified by Mion, November 2009, to update from
+ // Ogapee's 20091115 release source code.
+ 
++#include "xenon_platform.h"
+ #include "ScriptParser.h"
+ #include "Encoding.h"
+ #include "ShiftJISData.h"
+@@ -493,13 +494,16 @@ void ScriptParser::resetDefineFlags()
+ 
+ int ScriptParser::open()
+ {
++    XCHK("opening archives (arc.sar / arc.nsa)");
+     script_h.cBR = new DirectReader( archive_path, key_table );
+     script_h.cBR->open();
+ 
+     script_h.game_identifier = cmdline_game_id;
+     cmdline_game_id = NULL;
+ 
++    XCHK("opening archives done; reading script");
+     if ( script_h.readScript( archive_path ) ) return -1;
++    XCHK("script: parsed");
+ 
+     /* All the code used for setting the screen side and such have
+      * been moved to a new function, open_screen (beneath). This is
+diff --git a/onscripter.cpp b/onscripter.cpp
+index c2e5293..87cfde1 100644
+--- a/onscripter.cpp
++++ b/onscripter.cpp
+@@ -231,7 +231,9 @@ static void parseOptions(int argc, char **argv, ONScripterLabel &ons, bool &hasA
+             else if ( !strcmp( argv[0]+1, "-window-width" ) ){
+                 argc--;
+                 argv++;
++#ifndef XENON  // XENON: GPU scales to the TV; skip software scaling
+                 ons.setPreferredWidth(argv[0]);
++#endif
+             }
+ #ifndef NO_LAYER_EFFECTS
+             else if ( !strcmp( argv[0]+1, "-no-layers" ) ){
+@@ -420,6 +422,10 @@ static bool parseOptionFile(const char *filename, ONScripterLabel &ons, bool &ha
+     return false;
+ }
+ 
++#ifdef XENON
++#include "xenon_platform.h"
++#endif
++
+ void redirect_output();
+ 
+ int main( int argc, char **argv )
+@@ -458,8 +464,21 @@ int main( int argc, char **argv )
+         }
+     } else
+ #endif
++#ifdef XENON
++    {   // XENON: game folder found on USB at startup
++        char cfgpath[300];
++        snprintf(cfgpath, sizeof(cfgpath), "%s%s", xenon_game_dir(), CFG_FILE);
++        parseOptionFile(cfgpath, ons, hasArchivePath);
++        ons.setArchivePath(xenon_game_dir());
++        hasArchivePath = true;
++#ifdef XSDK
++        if (xenon_save_dir()[0]) ons.setSavePath(xenon_save_dir());
++#endif
++    }
++#else
+     parseOptionFile(CFG_FILE, ons, hasArchivePath);
+     parseOptions(argc, argv, ons, hasArchivePath);
++#endif
+ 
+     // ----------------------------------------
+     // Run ONScripter
+@@ -474,7 +493,14 @@ int main( int argc, char **argv )
+     //
+     // Useful for setres command.
+     for (;;) {
++#ifdef XENON
++        printf("XENON: starting engine (ons.init)...\n");
++        if (ons.init()) xenon_fatal("The engine failed to start. See ons-log.txt on the USB stick.");
++        printf("XENON: engine started, running script\n");
++        xenon_console_echo(false);  // the game owns the screen now; log file only
++#else
+         if (ons.init()) exit(-1);
++#endif
+         ons.executeLabel();
+         SDL_Quit();
+         printf("Engine restarting...\n\n");
+@@ -565,6 +591,11 @@ void redirect_output()
+     setbuf(stderr, NULL);                  /* whereas stderr isn't buffered */
+ }
+ 
++#elif defined(XENON)
++void redirect_output()
++{
++    xenon_platform_init();  // hardware, USB, game folder, log file
++}
+ #else // For platforms we haven't yet redirected.
+ void redirect_output()
+ {
