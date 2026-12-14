@@ -1,4 +1,10 @@
-# ONScripter-EN for Xbox 360 (Tsukihime)
+<p align="center">
+  <img width="258" height="387" alt="Tsukihime" src="https://github.com/user-attachments/assets/e8546bc5-3b21-40df-a6e3-cb7bf9d872ac" />
+</p>
+
+
+
+# Tsukihime for Xbox 360
 
 An unofficial port of Tsukihime using [ONScripter-EN](https://github.com/Galladite27/ONScripter-EN), the engine that runs the
 Mirror Moon English release of *Tsukihime*, to the Xbox 360. It runs as a normal `.xex` from Aurora on a
