@@ -1,8 +1,8 @@
 # ONScripter-EN for Xbox 360 (Tsukihime)
 
-An unofficial port of [ONScripter-EN](https://github.com/Galladite27/ONScripter-EN), the engine that runs the
-Mirror Moon English release of *Tsukihime*, to the Xbox 360. It runs as a normal `.xex` from Aurora on an
-RGH/JTAG console, from USB or installed as a GOD package.
+An unofficial port of Tsukihime using [ONScripter-EN](https://github.com/Galladite27/ONScripter-EN), the engine that runs the
+Mirror Moon English release of *Tsukihime*, to the Xbox 360. It runs as a normal `.xex` from Aurora on a
+Soft/Hard modded console, from USB or installed as a GOD package.
 
 **No game is included.** Players need their own copy of the Mirror Moon English release. This project
 contains no TYPE-MOON or Mirror Moon files or artwork, and is not affiliated with TYPE-MOON, Mirror Moon,
@@ -18,13 +18,13 @@ Tested on a real RGH console with Aurora (USB and GOD), and in Xenia Canary.
 
 ### How to install
 
-You need your own copy of the Mirror Moon English release: the folder with `nscript.dat`, `arc.sar`,
+You need your own copy of the Mirror Moon English release: which comes with the folders `nscript.dat`, `arc.sar`,
 `arc.nsa`, `arc1.nsa` and the CD music folder.
 
 **Option A: Games on Demand package (recommended)**
 
 1. Unzip the kit anywhere on a Windows PC.
-2. Drag your game folder (the one with `nscript.dat`) onto `Make-GOD.bat`. Your game folder is only read.
+2. Drag your game folder (the one with `nscript.dat`) directly onto `Make-GOD.bat`, or input the file path to it manually in the cmd window. Your game folder is only read.
 3. When it's done, the package is in `output\54534B48`.
 4. Copy the whole `54534B48` folder to `Hdd1:\Content\0000000000000000\` on your 360 (FTP, or a USB stick
    and Aurora's file manager).
